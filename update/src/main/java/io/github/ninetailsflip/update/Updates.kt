@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.ninetailsflip.update
 
 import android.app.Activity
@@ -14,7 +16,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** Updates from the app's GitHub releases.
+/** Updates from the app's GitHub releases, each app on its own.
+ *
+ *  Deprecated: the phone's Settings updates every Nine app from one place now ([NineUpdates]).
+ *  An app declares its repository in its manifest
+ *  (`<meta-data android:name="nine.update.repo" android:value="NineTailsFlip/<app>" />`) and
+ *  calls [SetupChoices.adopt] from Application.onCreate in place of [init]; its Settings drop
+ *  [updatesSection]. This stays, working as before, until every app has moved over.
  *
  *  Each app calls [init] once from Application.onCreate with its repository, after Nine.init
  *  (it also adopts the first-time setup's choices then: [SetupChoices]). From then on, while
@@ -26,8 +34,11 @@ import java.util.concurrent.Executors
  *
  *  It uses the URL github.com/<repo>/releases/latest/download/update.json, which isn't counted
  *  against GitHub's API rate limit. */
+@Deprecated(
+    "Settings updates every Nine app now: declare nine.update.repo in the manifest and call SetupChoices.adopt(this). See nine-core's README.",
+)
 object Updates {
-    const val CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+    const val CHECK_INTERVAL_MS = NineUpdates.CHECK_INTERVAL_MS
     private const val TAG = "Updates"
     private const val PREFS = "nine_updates"
     private const val KEY_AUTO = "auto_check"
@@ -53,6 +64,10 @@ object Updates {
     private var resumed: WeakReference<Activity>? = null
 
     /** [repo] is "owner/name" on GitHub, e.g. "NineTailsFlip/g9". */
+    @Deprecated(
+        "Settings updates every Nine app now: declare nine.update.repo in the manifest and call SetupChoices.adopt(this).",
+        ReplaceWith("SetupChoices.adopt(app)", "io.github.ninetailsflip.update.SetupChoices"),
+    )
     fun init(app: Application, repo: String) {
         appContext = app.applicationContext
         this.repo = repo

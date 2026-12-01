@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Checking GitHub for a newer release and downloading it. Only ever talks to github.com
+    <!-- Deprecated with the per-app updater (Updates, UpdateActivity): these four go once no app
+         calls Updates.init. Settings, which updates every app now (NineUpdates), declares its own
+         INTERNET, INSTALL_PACKAGES and QUERY_ALL_PACKAGES.
+
+         Checking GitHub for a newer release and downloading it. Only ever talks to github.com
          (and the storage GitHub serves release files from), and only while update checks are on
          or the user asks. -->
     <uses-permission android:name="android.permission.INTERNET" />

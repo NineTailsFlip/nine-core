@@ -72,8 +72,8 @@ data class UpdateInfo(
     }
 }
 
-/** Whether the daily check is due: a day since the last one, or the clock went backwards. */
-fun isCheckDue(lastCheckMs: Long, nowMs: Long, intervalMs: Long = Updates.CHECK_INTERVAL_MS): Boolean =
+/** Whether a daily check is due: a day since the last one, or the clock went backwards. */
+fun isCheckDue(lastCheckMs: Long, nowMs: Long, intervalMs: Long = NineUpdates.CHECK_INTERVAL_MS): Boolean =
     nowMs - lastCheckMs >= intervalMs || nowMs < lastCheckMs
 
 fun sha256Hex(file: File): String {

@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.ninetailsflip.update
 
 import android.app.PendingIntent
@@ -35,7 +37,10 @@ import life.furrer.nine.core.ui.dp
  *  OK downloads the APK for this phone's ABI from the GitHub release, checks its SHA-256 against
  *  update.json, and hands it to Android's package installer, which asks the user to confirm.
  *  The first time, Android also wants this app allowed to install apps ("Install unknown
- *  apps"); this screen explains that and opens the right settings page. */
+ *  apps"); this screen explains that and opens the right settings page.
+ *
+ *  Deprecated with [Updates]: the phone's Settings updates every Nine app now ([NineUpdates]). */
+@Deprecated("Settings updates every Nine app now (NineUpdates).")
 class UpdateActivity : NineActivity() {
 
     private enum class State { OFFER, NEEDS_PERMISSION, DOWNLOADING, INSTALLING, FAILED }

@@ -51,7 +51,7 @@ class UpdateInfoTest {
 
     @Test
     fun checkIsDueDaily() {
-        val day = Updates.CHECK_INTERVAL_MS
+        val day = NineUpdates.CHECK_INTERVAL_MS
         assertTrue(isCheckDue(0, 1_000_000_000_000))
         assertFalse(isCheckDue(1000, 1000 + day - 1))
         assertTrue(isCheckDue(1000, 1000 + day))

@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.ninetailsflip.update
 
 import android.app.Activity
@@ -8,7 +10,11 @@ import life.furrer.nine.core.settings.SettingsScreen
  *      updatesSection(screen, this, ::refresh)
  *
  *  from NineSettingsActivity.buildAppSections. [refresh] is that activity's own refresh, so the
- *  "Check now" row can show its result in place. */
+ *  "Check now" row can show its result in place.
+ *
+ *  Deprecated: the phone's Settings has the one "Updates" page for every Nine app now; an app's
+ *  own Settings drop this section. */
+@Deprecated("Settings updates every Nine app now: remove the app's own Updates section.")
 fun updatesSection(screen: SettingsScreen, activity: Activity, refresh: () -> Unit) {
     var checkStatus = ""
     screen.section("Updates") {

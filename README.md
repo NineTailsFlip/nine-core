@@ -19,7 +19,7 @@ system apps of our LineageOS ([Setup](https://github.com/NineTailsFlip/setup9),
 | `core/` (`:core`) | `life.furrer.nine.core` | The Nine suite's UI: one column of plain text on black, the D-pad list, the numbered `*` menu, the hint bar, Settings, backup, the manual | [Nine suite](https://git.sr.ht/~timofurrer/nine) at `ab73f97`, **unchanged** |
 | `contacts/` (`:contacts`) | `life.furrer.nine.contacts` | Contacts screens and provider access, used by C9, P9, M9 | Nine suite at `ab73f97`, **unchanged** |
 | `kit/` (`:kit`) | `dev.g9.kit` | MediaStore photos and videos (folders, trash), day-grouped rows and day jumps, thumbnails, multi-select marks, a zoomable picture view; used by G9 and TG9 | ours |
-| `update/` (`:update`) | `io.github.ninetailsflip.update` | Updates from GitHub Releases; `SetupChoices`, the look chosen in the phone's first-time setup | ours |
+| `update/` (`:update`) | `io.github.ninetailsflip.update` | `NineUpdates`: the phone's Settings updates every Nine app from GitHub Releases; `SetupChoices`, the look chosen in the phone's first-time setup | ours |
 
 `core/` and `contacts/` stay exactly as upstream, so later versions can be copied over them.
 `KNOWN_ISSUE_T9_IME.md` is upstream's note on the T9 input method capturing keys — every app that
@@ -27,14 +27,60 @@ types needs to know it.
 
 ### `update`
 
-Once a day, when the app's main screen opens, it reads the latest release's `update.json`
-(written by the release workflow in [NineTailsFlip/.github](https://github.com/NineTailsFlip/.github)).
-If there is a newer version, it offers it once; OK downloads the APK for the phone's ABI, checks
-its SHA-256 and hands it to Android's installer, which checks the signature. The app updates
-itself, so Android installs it without a confirmation dialog of its own (OK on the Nine screen is
-the confirmation); where Android insists, its dialog still comes. Settings → Updates turns the
-check off or runs it now. It adds the `INTERNET`, `REQUEST_INSTALL_PACKAGES` and
-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` permissions.
+The phone's Settings updates every Nine app from one place: one list of the available updates, an
+auto-update setting, and "check now". The apps don't check for updates themselves.
+
+**An app that updates from GitHub** says so in its manifest, inside `<application>`:
+
+```xml
+<meta-data android:name="nine.update.repo" android:value="NineTailsFlip/<repo>" />
+```
+
+and adopts the look chosen in the phone's first-time setup from `Application.onCreate`, after
+`Nine.init`:
+
+```kotlin
+SetupChoices.adopt(this)
+```
+
+Platform-signed apps (Settings, Lock, Setup) don't declare `nine.update.repo`: they update with the
+ROM. Only repositories of the `NineTailsFlip` account count (`NineUpdates.OWNERS`), since Settings
+installs without asking.
+
+**Settings** uses `NineUpdates` (all of it blocking except the discovery; call it off the main
+thread):
+
+| Call | What it does |
+|---|---|
+| `NineUpdates.installedApps(context): List<UpdatableApp>` | The installed apps that declare `nine.update.repo`, by label |
+| `NineUpdates.installedApp(context, packageName): UpdatableApp?` | One of them as installed now (after an install, say) |
+| `NineUpdates.check(app, timeoutMs = 15_000): CheckResult` | Reads `github.com/<repo>/releases/latest/download/update.json` (not counted against GitHub's API limit) |
+| `NineUpdates.checkAll(apps, parallelism = 4, timeoutMs = 15_000): List<AppCheck>` | `check` for each, in the same order |
+| `NineUpdates.install(context, app, info, progress = { done, total -> }, cancelled = { false }): InstallOutcome` | Downloads the APK for the phone's ABI, checks its size and SHA-256, installs it with a `PackageInstaller` session for `app.packageName` |
+| `NineUpdates.canInstallWithoutUser(context): Boolean` | Whether Settings holds `INSTALL_PACKAGES` |
+| `NineUpdates.latest(repo)`, `updateJsonUrl(repo)`, `releasesUrl(repo)` | The latest `UpdateInfo` of a repository (null without a release), and its URLs |
+
+- `UpdatableApp(packageName, label, versionCode, versionName, repo)`.
+- `CheckResult`: `UpToDate(latest: UpdateInfo?)` (null: no release yet), `Available(info)`,
+  `Failed(message)`. `AppCheck(app, result)`.
+- `InstallOutcome`: `Installed`; `NeedsUser(confirm: Intent, sessionId)` (start `confirm`; what the
+  user decides isn't reported, read the app again or watch the session); `Cancelled`;
+  `Failed(message)`, a line fit for the screen.
+- `UpdateInfo` (`versionCode`, `versionName`, `notes`, `apks`), `plainNotes(notes)` for the screen,
+  `isCheckDue(lastCheckMs, nowMs)` and `NineUpdates.CHECK_INTERVAL_MS` for a daily schedule.
+
+The session asks for `USER_ACTION_NOT_REQUIRED`: with `INSTALL_PACKAGES` (Settings, a privileged
+app in the ROM's `privapp-permissions`) Android installs without a prompt; without it Android asks
+the user (`NeedsUser`). Android itself refuses an APK for another package or signed with another
+key. Settings declares `INTERNET`, `INSTALL_PACKAGES` and `QUERY_ALL_PACKAGES` itself.
+
+The release workflow in [NineTailsFlip/.github](https://github.com/NineTailsFlip/.github) writes
+`update.json` next to the APKs.
+
+**Deprecated**, until every app has moved over: `Updates.init`, `UpdateActivity` and
+`updatesSection` (the old per-app daily check, prompt and Settings → Updates). They still work,
+and the module's manifest still adds what they need (`INTERNET`, `REQUEST_INSTALL_PACKAGES`,
+`UPDATE_PACKAGES_WITHOUT_USER_ACTION`, `UpdateActivity`); all of it goes once no app calls them.
 
 `SetupChoices` adopts the font and hint bar the phone's first-time setup serves
 (`io.github.ninetailsflip.setup.choices`), once per revision, into the app's own Settings → Theme.
@@ -61,11 +107,16 @@ project(":contacts").projectDir = file("nine-core/contacts")
 ```
 
 An app with `:contacts` also needs `android.experimental.enableTestFixturesKotlinSupport=true` in
-`gradle.properties`. Updates take two lines:
+`gradle.properties`. Every app adopts the setup's look, and an app updated from GitHub declares its
+repository (see [`update`](#update)):
 
 ```kotlin
-Updates.init(this, "NineTailsFlip/<repo>")   // Application.onCreate
-updatesSection(screen, this, ::refresh)      // SettingsActivity.buildAppSections
+SetupChoices.adopt(this)   // Application.onCreate, after Nine.init
+```
+
+```xml
+<!-- AndroidManifest.xml, inside <application> -->
+<meta-data android:name="nine.update.repo" android:value="NineTailsFlip/<repo>" />
 ```
 
 After a change here, push it, then in each app: `git -C nine-core pull` and commit the new

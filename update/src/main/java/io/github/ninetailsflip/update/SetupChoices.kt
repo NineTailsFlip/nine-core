@@ -9,10 +9,13 @@ import life.furrer.nine.core.prefs.NinePrefs
  *  setup wizard on our LineageOS build): the font and the hint bar, the same two rows every app's
  *  Settings → Theme shows.
  *
- *  The wizard serves its choices from a read-only content provider. Each app reads them once
- *  per process from [Updates.init]; a set of choices it hasn't seen yet (a newer [KEY_REVISION])
- *  is written into the app's own NinePrefs, then the app's own Settings take over again. Without
- *  the wizard - any other phone - nothing happens. */
+ *  The wizard serves its choices from a read-only content provider. Every Nine app calls
+ *
+ *      SetupChoices.adopt(this)
+ *
+ *  from Application.onCreate, after Nine.init; a set of choices it hasn't seen yet (a newer
+ *  [KEY_REVISION]) is written into the app's own NinePrefs, then the app's own Settings take over
+ *  again. Without the wizard - any other phone - nothing happens. */
 object SetupChoices {
     const val AUTHORITY = "io.github.ninetailsflip.setup.choices"
     val URI: Uri = Uri.parse("content://$AUTHORITY/look")

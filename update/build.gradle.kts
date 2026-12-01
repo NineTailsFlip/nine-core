@@ -3,9 +3,11 @@ plugins {
     kotlin("android")
 }
 
-// Updates from GitHub Releases, for every NineTailsFlip app: a daily check of the latest
-// release's update.json (written by the release workflow), a prompt on the app's main screen, and
-// the download and install through Android's own package installer.
+// Updates from GitHub Releases for every NineTailsFlip app, run by the phone's Settings
+// (NineUpdates): which installed apps declare nine.update.repo, their latest release's update.json
+// (written by the release workflow), and the download and install through a PackageInstaller
+// session. Also SetupChoices, the look chosen in the phone's first-time setup, which every app
+// adopts. The per-app updater (Updates, UpdateActivity, updatesSection) is deprecated.
 android {
     namespace = "io.github.ninetailsflip.update"
     compileSdk = 34
