@@ -1,6 +1,6 @@
 plugins {
     id("com.android.library")
-    kotlin("android") version "1.9.24"
+    kotlin("android")
 }
 
 android {
